@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f0">
+  <title><%= mode === 'login' ? 'Sign in' : 'Create account' %> | Carelog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="auth-page">
+  <main class="auth-layout">
+    <section class="auth-aside">
+      <a class="brand" href="/login"><span class="brand-mark">C</span><span>carelog</span></a>
+      <div class="auth-aside-copy">
+        <p class="eyebrow">YOUR HEALTH, IN YOUR WORDS</p>
+        <h1>Make room for the details that matter.</h1>
+        <p>Keep visit notes, daily symptoms, and questions for your care team together.</p>
+      </div>
+      <p class="aside-foot">Private by design. Built for better conversations.</p>
+    </section>
+    <section class="auth-main">
+      <div class="auth-form-wrap">
+        <p class="eyebrow"><%= mode === 'login' ? 'WELCOME BACK' : 'GET STARTED' %></p>
+        <h2><%= mode === 'login' ? 'Sign in to Carelog' : 'Create your account' %></h2>
+        <p class="muted"><%= mode === 'login' ? 'Pick up where you left off.' : 'A clearer picture of your health starts here.' %></p>
+        <% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+        <form method="post" action="/<%= mode %>" class="auth-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <% if (mode === 'register') { %>
+            <label for="name">Your name</label>
+            <input id="name" name="name" autocomplete="name" maxlength="80" required>
+          <% } %>
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="email" maxlength="200" required>
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="<%= mode === 'login' ? 'current-password' : 'new-password' %>" minlength="10" required>
+          <% if (mode === 'register') { %><span class="field-hint">Use at least 10 characters.</span><% } %>
+          <button class="button button-primary button-wide" type="submit"><%= mode === 'login' ? 'Sign in' : 'Create account' %><span aria-hidden="true">&rarr;</span></button>
+        </form>
+        <p class="auth-switch"><%= mode === 'login' ? 'New to Carelog?' : 'Already have an account?' %> <a href="/<%= mode === 'login' ? 'register' : 'login' %>"><%= mode === 'login' ? 'Create an account' : 'Sign in' %></a></p>
+        <p class="privacy-note">Carelog is a personal organizer, not a medical service. If you may be experiencing an emergency, contact your local emergency number.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

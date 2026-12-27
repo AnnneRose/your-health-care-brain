@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f0">
+  <title>Carelog | Your health notes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body class="app-page">
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">C</span><span>carelog</span></a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <button class="nav-tab is-active" type="button" data-tab="overview">Overview</button>
+      <button class="nav-tab" type="button" data-tab="meeting">Visit notes</button>
+      <button class="nav-tab" type="button" data-tab="daily">Daily log</button>
+      <button class="nav-tab" type="button" data-tab="prep">For your doctor</button>
+    </nav>
+    <div class="account-menu"><span class="user-avatar"><%= currentUser.name.slice(0, 1).toUpperCase() %></span><span class="user-name"><%= currentUser.name %></span><form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="text-button" type="submit">Sign out</button></form></div>
+  </header>
+
+  <main class="page-shell">
+    <% if (saved) { %><div class="save-notice" role="status">Your <%= saved === 'daily' ? 'entry' : saved === 'overview' ? 'task' : 'changes' %> has been saved.</div><% } %>
+    <section class="view-panel is-visible" data-view="overview" id="overview">
+      <div class="page-heading">
+        <div><p class="eyebrow"><%= new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()) %></p><h1>Good to see you, <%= currentUser.name.split(' ')[0] %>.</h1><p class="muted">A steady place to keep track of how you’re feeling.</p></div>
+        <button class="button button-soft" type="button" data-go="daily">+ Add a symptom</button>
+      </div>
+      <div class="overview-grid">
+        <article class="next-visit-panel">
+          <div class="panel-topline"><span class="eyebrow">NEXT APPOINTMENT</span><span class="status-dot"></span></div>
+          <% if (nextAppointment) { %>
+            <p class="visit-date"><%= new Date(`${nextAppointment.appointment_date}T12:00:00`).toLocaleDateString('en', { month: 'short', day: 'numeric' }) %></p>
+            <h2><%= nextAppointment.title %></h2>
+            <p class="muted"><%= new Date(`${nextAppointment.appointment_date}T12:00:00`).toLocaleDateString('en', { weekday: 'long', year: 'numeric' }) %><% if (nextAppointmentTime) { %> · <%= nextAppointmentTime %><% } %></p>
+            <button class="text-link" type="button" data-go="prep">Prepare for this visit <span aria-hidden="true">&rarr;</span></button>
+          <% } else { %>
+            <p class="visit-date">No date yet</p><h2>Add your next visit</h2><p class="muted">Keep an appointment on your calendar so your notes are ready.</p>
+            <button class="text-link" type="button" data-go="daily">Add an appointment <span aria-hidden="true">&rarr;</span></button>
+          <% } %>
+        </article>
+        <article class="metric-panel"><span class="metric-icon">01</span><p class="eyebrow">SYMPTOMS LOGGED</p><strong><%= symptoms.length %></strong><span class="muted">entries to help spot patterns</span><button class="text-link" type="button" data-go="daily">Open daily log <span aria-hidden="true">&rarr;</span></button></article>
+        <article class="metric-panel metric-panel-green"><span class="metric-icon">02</span><p class="eyebrow">VISIT NOTES</p><strong><%= meetings.length %></strong><span class="muted">meeting summaries saved</span><button class="text-link" type="button" data-go="meeting">Add meeting notes <span aria-hidden="true">&rarr;</span></button></article>
+      </div>
+      <div class="overview-lower">
+        <section class="content-section tasks-overview">
+          <div class="section-heading"><div><p class="eyebrow">FROM YOUR VISITS</p><h2>Things to remember</h2></div><button class="text-link" type="button" data-go="meeting">Visit notes <span aria-hidden="true">&rarr;</span></button></div>
+          <% const openTodos = todos.filter((todo) => !todo.completed); %>
+          <% if (openTodos.length) { %>
+            <ul class="todo-list compact-list"><% openTodos.slice(0, 4).forEach((todo) => { %><li><form method="post" action="/todos/<%= todo.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="check-button" type="submit" aria-label="Mark complete"></button></form><span><%= todo.description %></span><% if (todo.due_date) { %><time><%= todo.due_date %></time><% } %></li><% }) %></ul>
+          <% } else { %><div class="empty-inline"><span class="empty-mark">&#10003;</span><p>You’re all caught up on visit tasks.</p></div><% } %>
+        </section>
+        <section class="content-section recent-notes">
+          <div class="section-heading"><div><p class="eyebrow">RECENTLY ADDED</p><h2>Latest visit note</h2></div></div>
+          <% if (meetings[0]) { %><p class="note-date"><%= new Date(meetings[0].created_at).toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric' }) %></p><p class="note-excerpt"><%= meetings[0].summary %></p><button class="text-link" type="button" data-go="meeting">View visit notes <span aria-hidden="true">&rarr;</span></button><% } else { %><div class="empty-inline"><p>Your visit summaries will appear here.</p><button class="text-link" type="button" data-go="meeting">Add a recording <span aria-hidden="true">&rarr;</span></button></div><% } %>
+        </section>
+      </div>
+      <p class="medical-note">Carelog helps organize information for your care team. It does not provide medical advice or replace professional care.</p>
+    </section>
+
+    <section class="view-panel" data-view="meeting" id="meeting" hidden>
+      <div class="page-heading"><div><p class="eyebrow">VISIT NOTES</p><h1>Keep the conversation close.</h1><p class="muted">Turn a recording into a draft summary you can review and edit.</p></div></div>
+      <div class="meeting-layout">
+        <section class="form-panel">
+          <div class="panel-heading"><span class="step-number">01</span><div><h2>Add a recording</h2><p class="muted">Audio is processed in memory and not saved as a file.</p></div></div>
+          <form id="meeting-form" class="stack-form" enctype="multipart/form-data">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <label for="meeting-title">Visit title</label><input id="meeting-title" name="title" maxlength="100" placeholder="e.g. Follow-up with Dr. Lee">
+            <label for="audio-file">Audio recording</label><input id="audio-file" name="audio" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm" required>
+            <div class="record-controls"><button class="button button-outline" type="button" id="record-start">Start recording</button><button class="button button-outline" type="button" id="record-stop" disabled>Stop</button><span id="record-status" class="field-hint" aria-live="polite">Up to 25 MB</span></div>
+            <audio id="audio-preview" controls hidden></audio>
+            <p class="privacy-note">Only record conversations when everyone involved has agreed. Summaries can be incomplete or incorrect, so check them against what was said.</p>
+            <button class="button button-primary" type="submit" id="process-meeting">Transcribe and summarize <span aria-hidden="true">&rarr;</span></button>
+          </form>
+          <div id="meeting-error" class="alert alert-error" role="alert" hidden></div>
+        </section>
+        <section class="result-panel" id="meeting-result" aria-live="polite">
+          <div class="result-placeholder"><span class="placeholder-mark">N</span><p class="eyebrow">YOUR VISIT NOTES</p><h2>A thoughtful recap, ready to review.</h2><p class="muted">Your transcript, summary, and possible next steps will show here after processing.</p></div>
+        </section>
+      </div>
+      <section class="content-section history-section"><div class="section-heading"><div><p class="eyebrow">YOUR RECORD</p><h2>Recent visit summaries</h2></div></div>
+        <% if (meetings.length) { %><div class="meeting-history"><% meetings.forEach((meeting) => { %><article class="history-row"><div><h3><%= meeting.title %></h3><time><%= new Date(meeting.created_at).toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric' }) %></time></div><p><%= meeting.summary %></p></article><% }) %></div><% } else { %><p class="muted">No summaries yet.</p><% } %>
+      </section>
+    </section>
+
+    <section class="view-panel" data-view="daily" id="daily" hidden>
+      <div class="page-heading"><div><p class="eyebrow">DAILY LOG</p><h1>Notice the small changes.</h1><p class="muted">Record symptoms as they happen and keep your next visit in view.</p></div></div>
+      <div class="daily-grid">
+        <section class="form-panel"><div class="panel-heading"><span class="step-number">02</span><div><h2>Log a symptom</h2><p class="muted">A few details now can help later.</p></div></div>
+          <form method="post" action="/symptoms" class="stack-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <label for="symptom">Symptom</label><input id="symptom" name="symptom" maxlength="120" placeholder="e.g. Headache" required>
+            <div class="form-row"><div><label for="symptom-date">Date</label><input id="symptom-date" name="symptom_date" type="date" value="<%= new Date().toISOString().slice(0, 10) %>" required></div><div><label for="severity">Severity <span id="severity-value">5</span>/10</label><input id="severity" name="severity" type="range" min="1" max="10" value="5"></div></div>
+            <label for="details">What did it feel like? <span class="optional-label">Optional</span></label><textarea id="details" name="details" rows="3" maxlength="1000" placeholder="Duration, what helped, or how it affected your day"></textarea>
+            <button class="button button-primary" type="submit">Save symptom <span aria-hidden="true">&rarr;</span></button>
+          </form>
+        </section>
+        <section class="calendar-panel"><div class="section-heading calendar-heading"><div><p class="eyebrow">YOUR SCHEDULE</p></div><div class="calendar-controls"><a class="calendar-arrow" href="/?month=<%= previousMonth %>#daily" aria-label="Previous month" title="Previous month">&lsaquo;</a><h2><%= calendarTitle %></h2><a class="calendar-arrow" href="/?month=<%= nextMonth %>#daily" aria-label="Next month" title="Next month">&rsaquo;</a></div></div>
+          <div class="calendar-grid calendar-weekdays"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          <div class="calendar-grid calendar-days"><% calendar.forEach((day) => { const hasAppointment = appointments.some((appointment) => appointment.appointment_date === day.date); const hasSymptom = symptomDates.includes(day.date); %><button class="calendar-day <%= day.currentMonth ? '' : 'is-outside' %> <%= hasAppointment ? 'has-appointment' : '' %> <%= hasSymptom ? 'has-symptoms' : '' %> <%= day.today ? 'is-today' : '' %>" type="button" data-calendar-date="<%= day.date %>" aria-pressed="false" aria-label="<%= new Date(`${day.date}T12:00:00`).toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) %>"><span><%= day.label %></span><span class="day-markers"><% if (hasAppointment) { %><i></i><% } %><% if (hasSymptom) { %><b></b><% } %></span></button><% }) %></div>
+          <section id="calendar-day-detail" class="calendar-day-detail" aria-live="polite" hidden><div class="day-detail-heading"><h3 id="selected-date-title"></h3><button id="close-day-detail" class="calendar-detail-close" type="button" aria-label="Close day details" title="Close day details">&times;</button></div><div id="selected-date-events"></div></section>
+          <div class="calendar-legend"><span><i></i> Appointment</span><span class="symptom-key"><i></i> Symptom</span><span class="today-key">Today</span></div>
+          <form method="post" action="/appointments" class="appointment-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><label for="appointment-title">Next doctor visit</label><div class="form-row"><input id="appointment-title" name="title" placeholder="Visit name" maxlength="100"><input name="appointment_date" type="date" aria-label="Appointment date" required><input name="appointment_time" type="time" aria-label="Appointment time" required></div><button class="text-link" type="submit">Add appointment <span aria-hidden="true">&rarr;</span></button></form>
+        </section>
+      </div>
+      <section class="content-section log-history"><div class="section-heading"><div><p class="eyebrow">YOUR NOTES</p><h2>Recent symptoms</h2></div><span class="muted"><%= symptoms.length %> entries shown</span></div>
+        <% if (symptoms.length) { %><div class="symptom-list"><% symptoms.slice(0, 30).forEach((item) => { %><article class="symptom-row <%= item.urgent ? 'symptom-urgent' : '' %>"><div class="symptom-date"><%= new Date(`${item.symptom_date}T12:00:00`).toLocaleDateString('en', { month: 'short', day: 'numeric' }) %></div><div class="symptom-copy"><h3><%= item.symptom %><% if (item.urgent) { %><span class="urgent-label">Urgent flag</span><% } %></h3><p><%= item.details || 'No additional details' %></p><% if (item.urgent) { %><p class="urgent-reason"><%= item.urgent_reason %> Seek urgent medical care or contact a healthcare professional now. If you think this may be an emergency, contact your local emergency number.</p><% } %></div><span class="severity-chip">Intensity <%= item.severity %>/10</span></article><% }) %></div><% } else { %><div class="empty-state"><span class="empty-mark">+</span><h3>Your log starts here.</h3><p>Add a symptom entry to keep a record for your next appointment.</p></div><% } %>
+      </section>
+    </section>
+
+    <section class="view-panel" data-view="prep" id="prep" hidden>
+      <div class="page-heading"><div><p class="eyebrow">VISIT PREPARATION</p><h1>Bring the pattern into focus.</h1><p class="muted">A patient-facing recap to review and discuss with your doctor.</p></div><button class="button button-outline" type="button" onclick="window.print()">Print this view</button></div>
+      <div class="prep-banner"><span class="prep-mark">+</span><div><p class="eyebrow">FOR YOUR NEXT CONVERSATION</p><h2><%= nextAppointment ? nextAppointment.title : 'Your next doctor visit' %></h2><p><%= nextAppointment ? new Date(`${nextAppointment.appointment_date}T12:00:00`).toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + (nextAppointmentTime ? ` · ${nextAppointmentTime}` : '') : 'Add an appointment date in your daily log.' %></p></div></div>
+      <% if (symptomSummary.length) { %><section class="content-section prep-symptoms"><div class="section-heading"><div><p class="eyebrow">REPEATED OR FLAGGED</p><h2>Symptoms to mention</h2></div><span class="muted"><%= symptomSummary.length %> patterns</span></div><div class="prep-list"><% symptomSummary.forEach((item) => { %><article class="prep-row"><div><h3><%= item.symptom %><% if (item.urgent) { %><span class="urgent-label">Urgent flag</span><% } %></h3><p>Logged <%= item.count %> times · highest intensity <%= item.highestSeverity %>/10</p><p class="date-sequence"><%= item.dates.join(' · ') %></p></div><span class="prep-arrow" aria-hidden="true">&#8599;</span></article><% }) %></div></section><% } else { %><div class="empty-state"><span class="empty-mark">01</span><h3>No recurring symptoms yet.</h3><p>Symptoms logged more than once will be gathered here for your next visit.</p><button class="text-link" type="button" data-go="daily">Open daily log <span aria-hidden="true">&rarr;</span></button></div><% } %>
+      <section class="content-section prep-tasks"><div class="section-heading"><div><p class="eyebrow">FOLLOW-THROUGH</p><h2>Care instructions</h2></div></div>
+        <% if (todos.length) { %><ul class="todo-list"><% todos.forEach((todo) => { %><li class="<%= todo.completed ? 'is-complete' : '' %>"><form method="post" action="/todos/<%= todo.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="check-button <%= todo.completed ? 'checked' : '' %>" type="submit" aria-label="Toggle task completion"></button></form><span><%= todo.description %></span><% if (todo.completed) { %><small>Done</small><% } %></li><% }) %></ul><% } else { %><p class="muted">Tasks you confirm from visit summaries will appear here.</p><% } %>
+      </section>
+      <p class="medical-note">This recap may be incomplete. Review it and correct anything that does not match your experience. It is not a diagnosis or a substitute for professional advice.</p>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
