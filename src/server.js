@@ -6,7 +6,7 @@ import express from 'express';
 import session from 'express-session';
 import multer from 'multer';
 import { db } from './db.js';
-import { hashPassword, verifyPassword } from './auth.js';
+import { hashPassword, passwordsMatch, verifyPassword } from './auth.js';
 import { getCalendarView } from './services/calendar.js';
 import { evaluateUrgency, summarizePersistentSymptoms } from './services/symptoms.js';
 import { summarizeMeeting, transcribeAudio } from './services/huggingface.js';
@@ -132,6 +132,10 @@ app.post('/register', async (req, res, next) => {
   const name = String(req.body.name || '').trim().slice(0, 80);
   const email = String(req.body.email || '').trim().toLowerCase().slice(0, 200);
   const password = String(req.body.password || '');
+  const passwordConfirmation = String(req.body.password_confirmation || '');
+  if (!passwordsMatch(password, passwordConfirmation)) {
+    return res.status(400).render('auth', { mode: 'register', error: 'Passwords do not match.' });
+  }
   if (!name || !email.includes('@') || password.length < 10) {
     return res.status(400).render('auth', { mode: 'register', error: 'Enter your name, a valid email, and a password with at least 10 characters.' });
   }

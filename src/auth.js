@@ -7,3 +7,7 @@ export function hashPassword(password) {
 export function verifyPassword(password, passwordHash) {
   return bcrypt.compare(password, passwordHash);
 }
+
+export function passwordsMatch(password, confirmation) {
+  return password === confirmation;
+}
