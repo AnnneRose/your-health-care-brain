@@ -52,7 +52,7 @@ test('meeting summaries reject malformed or empty model output', async () => {
   }
 });
 
-test('local Transformers mode sends audio to the configured Python service', async () => {
+test('local Transformers mode forwards the audio/x-m4a MIME type', async () => {
   const previousProvider = process.env.MEETING_AI_PROVIDER;
   const previousFetch = globalThis.fetch;
   let request;
@@ -62,10 +62,10 @@ test('local Transformers mode sends audio to the configured Python service', asy
     return { ok: true, json: async () => ({ text: 'Local transcript.' }) };
   };
   try {
-    assert.equal(await transcribeAudio(Buffer.from([1, 2, 3]), undefined, 'audio/mp4'), 'Local transcript.');
+    assert.equal(await transcribeAudio(Buffer.from([1, 2, 3]), undefined, 'audio/x-m4a'), 'Local transcript.');
     assert.equal(request.url, `${process.env.TRANSFORMERS_SERVICE_URL || 'http://127.0.0.1:8000'}/transcribe`);
     assert.equal(request.options.headers['Content-Type'], 'application/octet-stream');
-    assert.equal(request.options.headers['X-Audio-Mime-Type'], 'audio/mp4');
+    assert.equal(request.options.headers['X-Audio-Mime-Type'], 'audio/x-m4a');
     assert.deepEqual([...request.options.body], [1, 2, 3]);
   } finally {
     globalThis.fetch = previousFetch;

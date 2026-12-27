@@ -1,9 +1,9 @@
+import asyncio
 import json
 import os
 import re
 import subprocess
 import tempfile
-import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -27,7 +27,7 @@ MAX_AUDIO_BYTES = 25 * 1024 * 1024
 asr_pipeline: Any = None
 summary_model: Any = None
 summary_tokenizer: Any = None
-inference_lock = threading.Lock()
+inference_lock = asyncio.Lock()
 
 
 def select_device() -> str:
@@ -64,10 +64,20 @@ def generate_summary(transcript: str) -> dict[str, Any]:
             "role": "system",
             "content": (
                 "Summarize a doctor-patient meeting faithfully. Extract only explicit patient instructions "
-                "given by the clinician. Never invent diagnoses, advice, or instructions. Reply only as JSON "
-                "with keys summary (string) and instructions (array of strings)."
+                    "given by the clinician. If the clinician asks the patient to call, schedule, take or stop "
+                    "medicine, monitor something, or follow up, include that action in instructions. Do not include "
+                    "information-only statements or actions assigned to someone else. Never invent diagnoses, advice, "
+                    "or instructions. Reply only as JSON with keys summary (string) and instructions (array of strings)."
             ),
         },
+            {
+                "role": "user",
+                "content": "Example transcript: The clinician says, 'Please call the clinic next Tuesday to schedule a follow-up.'",
+            },
+            {
+                "role": "assistant",
+                "content": '{"summary":"A follow-up was discussed.","instructions":["Call the clinic next Tuesday to schedule a follow-up."]}',
+            },
         {
             "role": "user",
             "content": (
@@ -184,7 +194,7 @@ async def transcribe(request: Request) -> dict[str, str]:
         raise HTTPException(status_code=413, detail="Audio must be 25 MB or smaller.")
     mime_type = request.headers.get("x-audio-mime-type", "application/octet-stream")
     try:
-        with inference_lock:
+        async with inference_lock:
             result = await run_in_threadpool(run_asr, audio, mime_type)
     except Exception as error:
         raise HTTPException(status_code=502, detail="Local speech recognition failed.") from error
@@ -197,7 +207,7 @@ async def transcribe(request: Request) -> dict[str, str]:
 @app.post("/summarize")
 async def summarize(request: SummaryRequest) -> dict[str, Any]:
     try:
-        with inference_lock:
+        async with inference_lock:
             return await run_in_threadpool(generate_summary, request.transcript)
     except ValueError as error:
         raise HTTPException(status_code=502, detail=str(error)) from error

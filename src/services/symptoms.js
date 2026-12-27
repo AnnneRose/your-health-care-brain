@@ -20,7 +20,7 @@ const urgentRules = [
     reason: 'Throat or tongue swelling can quickly become an emergency.'
   },
   {
-    terms: ['loss of consciousness', 'passed out and not waking'],
+    terms: ['loss of consciousness', 'passed out and not waking', "fainted", "not waking up", 'unresponsive', "fainting"],
     reason: 'Loss of consciousness can need emergency assessment.'
   }
 ];
