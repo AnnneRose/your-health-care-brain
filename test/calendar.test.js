@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getCalendarView } from '../src/services/calendar.js';
+import { getCalendarView, isValidDate } from '../src/services/calendar.js';
+
+test('date validation accepts real calendar dates only', () => {
+  assert.equal(isValidDate('2024-02-29'), true);
+  assert.equal(isValidDate('2026-02-31'), false);
+  assert.equal(isValidDate('2026-13-01'), false);
+  assert.equal(isValidDate('not-a-date'), false);
+});
 
 test('calendar navigation crosses year boundaries', () => {
   const view = getCalendarView('2027-01', new Date(2026, 11, 27));

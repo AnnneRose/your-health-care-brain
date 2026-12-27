@@ -159,6 +159,7 @@ vite.config.ts.timestamp-*
 # Local application data and Python environment
 /data/
 /.venv/
+/models/
 /imports/*
 !/imports/README.md
 __pycache__/

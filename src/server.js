@@ -7,7 +7,7 @@ import session from 'express-session';
 import multer from 'multer';
 import { db } from './db.js';
 import { hashPassword, passwordsMatch, verifyPassword } from './auth.js';
-import { getCalendarView } from './services/calendar.js';
+import { getCalendarView, isValidDate } from './services/calendar.js';
 import { evaluateUrgency, summarizePersistentSymptoms } from './services/symptoms.js';
 import { summarizeMeeting, transcribeAudio } from './services/huggingface.js';
 
@@ -54,7 +54,12 @@ function requireCsrf(req, res, next) {
 }
 
 function requireAuth(req, res, next) {
-  if (!req.session.user) return res.redirect('/login');
+  if (!req.session.user) {
+    if (req.get('accept')?.includes('application/json')) {
+      return res.status(401).json({ error: 'Your session has expired. Sign in again, then retry.' });
+    }
+    return res.redirect('/login');
+  }
   next();
 }
 
@@ -66,12 +71,6 @@ app.use(csrfFormGuard);
 
 function redirectSaved(res, section) {
   res.redirect(`/?saved=${encodeURIComponent(section)}#${section}`);
-}
-
-function isValidDate(date) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-  const [year, month, day] = date.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10) === date;
 }
 
 app.get('/calendar/day', requireAuth, (req, res) => {
@@ -210,7 +209,7 @@ app.post('/symptoms', requireAuth, (req, res) => {
   const details = String(req.body.details || '').trim().slice(0, 1000);
   const symptomDate = String(req.body.symptom_date || '');
   const severity = Number(req.body.severity);
-  if (!symptom || !/^\d{4}-\d{2}-\d{2}$/.test(symptomDate) || !Number.isInteger(severity) || severity < 1 || severity > 10) {
+  if (!symptom || !isValidDate(symptomDate) || !Number.isInteger(severity) || severity < 1 || severity > 10) {
     return res.status(400).send('Enter a symptom, date, and severity from 1 to 10.');
   }
   const urgency = evaluateUrgency(`${symptom}. ${details}`);
@@ -257,7 +256,7 @@ app.post('/meetings/transcribe', requireAuth, upload.single('audio'), requireCsr
   if (!req.file) return res.status(400).json({ error: 'Choose or record an audio file first.' });
   const title = String(req.body.title || 'Doctor visit').trim().slice(0, 100) || 'Doctor visit';
   try {
-    const transcript = await transcribeAudio(req.file.buffer);
+    const transcript = await transcribeAudio(req.file.buffer, undefined, req.file.mimetype);
     const { summary, instructions } = await summarizeMeeting(transcript);
     const saved = db.prepare(`INSERT INTO meetings (user_id, title, transcript, summary, suggested_instructions)
       VALUES (?, ?, ?, ?, ?)`).run(req.session.user.id, title, transcript, summary, JSON.stringify(instructions));
@@ -297,6 +296,10 @@ app.use((error, req, res, _next) => {
   }
   if (req.path === '/meetings/transcribe') {
     return res.status(400).json({ error: error.message || 'The audio file could not be uploaded.' });
+  }
+  if (req.path.endsWith('/edit') && req.get('accept')?.includes('application/json')) {
+    console.error('Record update failed:', error.message);
+    return res.status(500).json({ error: 'Could not save these changes. Refresh the page and try again.' });
   }
   console.error('Request failed:', error.message);
   res.status(500).send('Something went wrong. Please try again.');

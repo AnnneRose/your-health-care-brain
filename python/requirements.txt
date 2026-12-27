@@ -1,1 +1,9 @@
-# Add Python helper dependencies here when needed.
+accelerate>=1.2,<2
+fastapi>=0.115,<1
+imageio-ffmpeg>=0.6,<1
+numpy>=1.24,<2
+python-dotenv>=1,<2
+python-multipart>=0.0.20,<1
+torch>=2.2
+transformers>=4.46,<5
+uvicorn[standard]>=0.34,<1

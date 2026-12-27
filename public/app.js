@@ -23,6 +23,17 @@ for (const button of document.querySelectorAll('[data-go]')) {
 const initialView = location.hash.slice(1);
 if (panels.some((panel) => panel.dataset.view === initialView)) activate(initialView, false);
 
+async function readJsonResponse(response) {
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.toLowerCase().includes('application/json')) {
+    if (response.redirected && new URL(response.url).pathname === '/login') {
+      throw new Error('Your session has expired. Sign in again, then retry.');
+    }
+    throw new Error(`The server returned a page instead of JSON (HTTP ${response.status}). Reload the app and try again.`);
+  }
+  return response.json();
+}
+
 const calendarDays = document.querySelector('.calendar-days');
 if (calendarDays) {
   const detailPanel = document.querySelector('#calendar-day-detail');
@@ -47,8 +58,10 @@ if (calendarDays) {
     detailEvents.replaceChildren(make('p', 'muted', 'Loading day details…'));
 
     try {
-      const response = await fetch(`/calendar/day?date=${encodeURIComponent(date)}`);
-      const payload = await response.json();
+      const response = await fetch(`/calendar/day?date=${encodeURIComponent(date)}`, {
+        headers: { Accept: 'application/json' }
+      });
+      const payload = await readJsonResponse(response);
       if (!response.ok) throw new Error(payload.error || 'Could not load this day.');
       renderDayDetails(payload, detailEvents);
     } catch (error) {
@@ -176,10 +189,10 @@ if (recordEditor && recordEditorForm) {
     try {
       const response = await fetch(`/${type === 'appointment' ? 'appointments' : 'symptoms'}/${id}/edit`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
         body: JSON.stringify(Object.fromEntries(new FormData(recordEditorForm)))
       });
-      const result = await response.json();
+      const result = await readJsonResponse(response);
       if (!response.ok) throw new Error(result.error || 'Could not save changes.');
       window.location.reload();
     } catch (saveError) {
