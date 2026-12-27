@@ -191,6 +191,20 @@ app.post('/appointments', requireAuth, (req, res) => {
   redirectSaved(res, 'daily');
 });
 
+app.post('/appointments/:id/edit', requireAuth, (req, res) => {
+  const appointmentId = Number(req.params.id);
+  const title = String(req.body.title || '').trim().slice(0, 100);
+  const date = String(req.body.appointment_date || '');
+  const time = String(req.body.appointment_time || '');
+  if (!Number.isInteger(appointmentId) || appointmentId < 1 || !title || !isValidDate(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+    return res.status(400).json({ error: 'Enter a visit name, valid date, and time.' });
+  }
+  const result = db.prepare(`UPDATE appointments SET title = ?, appointment_date = ?, appointment_time = ?
+    WHERE id = ? AND user_id = ?`).run(title, date, time, appointmentId, req.session.user.id);
+  if (!result.changes) return res.status(404).json({ error: 'Appointment not found.' });
+  res.json({ updated: true });
+});
+
 app.post('/symptoms', requireAuth, (req, res) => {
   const symptom = String(req.body.symptom || '').trim().slice(0, 120);
   const details = String(req.body.details || '').trim().slice(0, 1000);
@@ -204,6 +218,24 @@ app.post('/symptoms', requireAuth, (req, res) => {
     VALUES (?, ?, ?, ?, ?, ?, ?)`)
     .run(req.session.user.id, symptom, details, severity, symptomDate, Number(urgency.urgent), urgency.reason);
   redirectSaved(res, 'daily');
+});
+
+app.post('/symptoms/:id/edit', requireAuth, (req, res) => {
+  const symptomId = Number(req.params.id);
+  const symptom = String(req.body.symptom || '').trim().slice(0, 120);
+  const details = String(req.body.details || '').trim().slice(0, 1000);
+  const symptomDate = String(req.body.symptom_date || '');
+  const severity = Number(req.body.severity);
+  if (!Number.isInteger(symptomId) || symptomId < 1 || !symptom || !isValidDate(symptomDate) || !Number.isInteger(severity) || severity < 1 || severity > 10) {
+    return res.status(400).json({ error: 'Enter a symptom, valid date, and severity from 1 to 10.' });
+  }
+  const urgency = evaluateUrgency(`${symptom}. ${details}`);
+  const result = db.prepare(`UPDATE symptoms SET symptom = ?, details = ?, severity = ?, symptom_date = ?, urgent = ?, urgent_reason = ?
+    WHERE id = ? AND user_id = ?`).run(
+      symptom, details, severity, symptomDate, Number(urgency.urgent), urgency.reason, symptomId, req.session.user.id
+    );
+  if (!result.changes) return res.status(404).json({ error: 'Symptom entry not found.' });
+  res.json({ updated: true, urgent: urgency.urgent, urgentReason: urgency.reason });
 });
 
 app.post('/todos/:id/toggle', requireAuth, (req, res) => {

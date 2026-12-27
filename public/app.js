@@ -82,6 +82,10 @@ function renderDayDetails(data, container) {
         : 'Time not set';
       const item = make('li', 'day-event-item');
       item.append(make('strong', '', appointment.title), make('span', 'day-event-time', time));
+      const editButton = make('button', 'text-link day-edit-button', 'Edit');
+      editButton.type = 'button';
+      editButton.addEventListener('click', () => showRecordEditor('appointment', appointment));
+      item.append(editButton);
       list.append(item);
     }
     group.append(list);
@@ -102,11 +106,98 @@ function renderDayDetails(data, container) {
       const meta = make('span', 'day-event-time', `Logged ${loggedAt} · intensity ${symptom.severity}/10`);
       item.append(description, meta);
       if (symptom.urgent) item.append(make('span', 'urgent-label', 'Urgent flag'));
+      const editButton = make('button', 'text-link day-edit-button', 'Edit');
+      editButton.type = 'button';
+      editButton.addEventListener('click', () => showRecordEditor('symptom', symptom));
+      item.append(editButton);
       list.append(item);
     }
     group.append(list);
     container.append(group);
   }
+}
+
+const recordEditor = document.querySelector('#record-editor');
+const recordEditorForm = document.querySelector('#record-editor-form');
+
+function showRecordEditor(type, record) {
+  const fields = document.querySelector('#record-editor-fields');
+  const title = document.querySelector('#record-editor-title');
+  const error = document.querySelector('#record-editor-error');
+  fields.replaceChildren();
+  error.hidden = true;
+  title.textContent = type === 'appointment' ? 'Edit appointment' : 'Edit symptom';
+  recordEditorForm.dataset.type = type;
+  recordEditorForm.dataset.id = record.id;
+
+  function addInput(labelText, name, inputType, value, options = {}) {
+    const label = make('label', 'record-editor-label', labelText);
+    const input = document.createElement('input');
+    input.name = name;
+    input.type = inputType;
+    input.value = value ?? '';
+    input.required = true;
+    for (const [key, optionValue] of Object.entries(options)) input[key] = optionValue;
+    label.append(input);
+    fields.append(label);
+  }
+
+  if (type === 'appointment') {
+    addInput('Visit name', 'title', 'text', record.title, { maxLength: 100 });
+    addInput('Date', 'appointment_date', 'date', record.appointment_date);
+    addInput('Time', 'appointment_time', 'time', record.appointment_time);
+  } else {
+    addInput('Symptom', 'symptom', 'text', record.symptom, { maxLength: 120 });
+    addInput('Date', 'symptom_date', 'date', record.symptom_date);
+    addInput('Severity (1 to 10)', 'severity', 'number', record.severity, { min: 1, max: 10 });
+    const label = make('label', 'record-editor-label', 'Details');
+    const textarea = document.createElement('textarea');
+    textarea.name = 'details';
+    textarea.maxLength = 1000;
+    textarea.rows = 4;
+    textarea.value = record.details || '';
+    label.append(textarea);
+    fields.append(label);
+  }
+  recordEditor.showModal();
+}
+
+if (recordEditor && recordEditorForm) {
+  document.querySelector('#close-record-editor').addEventListener('click', () => recordEditor.close());
+  recordEditorForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const error = document.querySelector('#record-editor-error');
+    const submit = recordEditorForm.querySelector('[type="submit"]');
+    const type = recordEditorForm.dataset.type;
+    const id = recordEditorForm.dataset.id;
+    const csrfToken = recordEditorForm.elements._csrf.value;
+    submit.disabled = true;
+    error.hidden = true;
+    try {
+      const response = await fetch(`/${type === 'appointment' ? 'appointments' : 'symptoms'}/${id}/edit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+        body: JSON.stringify(Object.fromEntries(new FormData(recordEditorForm)))
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not save changes.');
+      window.location.reload();
+    } catch (saveError) {
+      error.textContent = saveError.message;
+      error.hidden = false;
+      submit.disabled = false;
+    }
+  });
+}
+
+for (const button of document.querySelectorAll('.edit-symptom-button')) {
+  button.addEventListener('click', () => showRecordEditor('symptom', {
+    id: button.dataset.editSymptom,
+    symptom: button.dataset.name,
+    details: button.dataset.details,
+    symptom_date: button.dataset.date,
+    severity: button.dataset.severity
+  }));
 }
 
 const severity = document.querySelector('#severity');

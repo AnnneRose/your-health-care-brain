@@ -152,6 +152,7 @@ h3 { margin-bottom: 4px; font-weight: 600; font-size: 14px; }
 .history-row p { margin: 0; color: #59655f; font-family: var(--serif); font-size: 15px; line-height: 1.45; }
 .history-row h3 { margin-bottom: 5px; }
 .daily-grid { display: grid; grid-template-columns: minmax(280px, .85fr) minmax(0, 1.15fr); gap: 15px; align-items: start; }
+.daily-entry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .form-row > div { display: grid; gap: 9px; }
 .stack-form input[type=range] { width: 100%; margin: 3px 0 12px; accent-color: var(--green); }
@@ -194,12 +195,26 @@ h3 { margin-bottom: 4px; font-weight: 600; font-size: 14px; }
 .day-event-time, .day-symptom-description { color: var(--muted); font-size: 9px; }
 .day-symptom-copy { display: grid; gap: 2px; }
 .day-event-urgent { color: #8c352c; }
+.day-edit-button { margin-left: auto; font-size: 10px; }
 .day-empty { margin: 10px 0 0; font-size: 10px; }
+.record-editor { width: min(440px, calc(100vw - 32px)); max-height: min(85vh, 700px); padding: 22px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); box-shadow: 0 20px 60px rgba(32, 44, 41, .2); }
+.record-editor::backdrop { background: rgba(24, 39, 34, .44); }
+.record-editor-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 17px; }
+.record-editor-heading h2 { margin: 0; font-size: 24px; }
+.record-editor-form, #record-editor-form { display: grid; gap: 13px; }
+.record-editor-fields { display: grid; gap: 12px; }
+.record-editor-label { display: grid; gap: 6px; color: var(--ink); font-size: 11px; font-weight: 600; }
+.record-editor-label input, .record-editor-label textarea { width: 100%; min-height: 39px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 3px; background: white; color: var(--ink); font: 12px var(--sans); }
+.record-editor-label textarea { resize: vertical; }
+.record-editor-label input:focus, .record-editor-label textarea:focus { outline: 2px solid #a9cbbb; outline-offset: 1px; }
+.edit-symptom-button { margin-top: 8px; }
 .appointment-form { display: grid; gap: 10px; padding-top: 15px; }
 .appointment-form label { font-size: 11px; font-weight: 600; }
-.appointment-form .form-row { grid-template-columns: 1fr 1fr 112px; }
+.appointment-form .form-row { grid-template-columns: 1fr 1fr; }
+.appointment-form .form-row > div { display: grid; gap: 8px; }
 .appointment-form input { min-width: 0; height: 35px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 3px; font-size: 10px; }
-.appointment-form .text-link { margin-top: 2px; justify-self: start; }
+.appointment-form .button { margin-top: 3px; justify-self: start; }
+.calendar-full { margin-top: 16px; }
 .log-history { margin-top: 24px; padding-inline: 0; background: transparent; }
 .log-history .section-heading { padding: 0 2px; }
 .symptom-list { border-top: 1px solid var(--line); }
@@ -291,7 +306,7 @@ h3 { margin-bottom: 4px; font-weight: 600; font-size: 14px; }
   .symptom-row { grid-template-columns: 50px 1fr; gap: 8px 12px; padding: 14px 10px; }
   .severity-chip { grid-column: 2; justify-self: start; }
   .calendar-day { font-size: 9px; }
-  .appointment-form .form-row { grid-template-columns: 1fr; }
+  .appointment-form .form-row { grid-template-columns: 1fr 1fr; }
   .prep-banner { padding: 18px; }
   .prep-row { padding-inline: 12px; }
   .medical-note { font-size: 9px; }
